@@ -324,7 +324,8 @@ teardown:
 }
 
 static void debugger_server_loop(void) {
-    static const char disconnect_msg[] = "ps5debug-NG disconnected.";
+    const char *waiting_msg = "ps5debug-NG: No IP address detected.\n"
+                              "Server startup paused. Retrying automatically.";
 
     uint32_t fw       = kernel_get_fw_version();
     uint16_t fw_high  = (uint16_t)(fw >> 16);
@@ -362,13 +363,15 @@ static void debugger_server_loop(void) {
             notify(loaded_msg);
 
             (void)start_server();
+            waiting_msg = "ps5debug-NG: IP address no longer detected.\n"
+                          "Server stopped. Waiting for an IP address to restart.";
             retry = 0;
             continue;
         }
 
         uint32_t next = retry + 1;
         if (retry == 0) {
-            notify(disconnect_msg);
+            notify(waiting_msg);
             sceKernelSleep(2);
         } else if (next > 99) {
             sceKernelSleep(1000);
